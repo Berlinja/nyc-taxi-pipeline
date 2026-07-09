@@ -1,0 +1,47 @@
+# Declarative data-quality tests, dbt-style. `python run.py test` runs each one
+# as a SQL assertion against the built tables; any failing rows fail the pipeline.
+# Supported: not_null, unique, accepted_range {min, max} (either bound optional),
+# relationships {to, field}.
+models:
+  - name: stg_trips
+    columns:
+      - name: trip_id
+        tests: [not_null, unique]
+      - name: pickup_at
+        tests: [not_null]
+      - name: passenger_count
+        tests:
+          - accepted_range: {min: 0, max: 9}
+      - name: trip_distance_mi
+        tests:
+          - accepted_range: {min: 0, max: 200}
+      - name: fare_amount
+        tests:
+          - accepted_range: {min: 0}
+      - name: total_amount
+        tests:
+          - accepted_range: {min: 0}
+      - name: pickup_location_id
+        tests:
+          - relationships: {to: stg_zones, field: location_id}
+
+  - name: stg_zones
+    columns:
+      - name: location_id
+        tests: [not_null, unique]
+
+  - name: fct_daily_trips
+    columns:
+      - name: trip_date
+        tests: [not_null, unique]
+      - name: trips
+        tests:
+          - accepted_range: {min: 1}
+
+  - name: dim_zone_performance
+    columns:
+      - name: zone
+        tests: [not_null]
+      - name: pickups
+        tests:
+          - accepted_range: {min: 1}
